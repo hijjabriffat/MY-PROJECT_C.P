@@ -1,0 +1,110 @@
+#include <iostream>
+using namespace std;
+
+double amount;
+double balance = 10000.00;
+string transactionType[100];
+double transactionAmount[100];
+double transactionBalance[100];
+int transactionCount = 0;
+
+void withdrawn (double amount)
+{
+   if (amount > balance)
+      {
+         cout << " Insufficient Balance" << endl;
+      }
+      else {
+         balance -= amount;
+         cout << " Successfuly withdrawn" << endl;
+         transactionType[transactionCount] = "WITHDRAWAL";
+         transactionAmount[transactionCount] = amount;
+         transactionBalance[transactionCount] = balance;
+         transactionCount++;
+   }
+}
+
+void deposit (double amount)
+{
+   if (amount > 0)
+   {
+      balance += amount;
+      cout << " Deposited money : " << amount << endl;
+      transactionType[transactionCount] = "DEPOSIT";
+      transactionAmount[transactionCount] = amount;
+      transactionBalance[transactionCount] = balance;
+      transactionCount++;
+   }
+   else 
+   {
+      cout << " Invalid deposit amount" << endl;
+   }
+}
+
+void check_balance ()
+{
+   cout << "current balance = "<< balance ;
+   transactionType[transactionCount] = "BALANCE CHECK";
+   transactionAmount[transactionCount] = 0;
+   transactionBalance[transactionCount] = balance;
+   transactionCount++;
+} 
+
+void SMS (double amount)
+{
+   cout << "[SMS] You have withdrawn RS : " << amount << " Your Current Balance Is Now :" << balance << endl; 
+}
+
+void printTranscript()
+{
+   cout << "\n BANK TRANSCRIPT \n" << endl;
+   for(int i = 0; i < transactionCount; i++)
+   {
+      cout << "Transaction " << i+1 << ": " << transactionType[i] 
+           << " | Amount: " << transactionAmount[i] 
+           << " | Balance: " << transactionBalance[i] << endl;
+   }
+
+}
+
+int main(){
+   int pin =1234,enteredpin,choice;
+   cout << "Enter Your Pin : " ; 
+   cin >> enteredpin;
+   while ( enteredpin != pin)
+      {
+      cout << " You Entered Wrong Pin " << endl; 
+      cout << " Enter Again " << endl;
+      cin >> enteredpin ;
+      } 
+   do { cout << " Enter Your Choice : " << endl;
+      cout << " Press 1. check balance : " << endl;
+      cout << " Press 2. Deposit Money : " << endl;
+      cout << " Press 3. Withdraw Money : " << endl;
+      cout << " Press 4. View Transcript : " << endl;
+      cout << " Press 5. Exit " << endl;
+      cin >> choice;
+      switch (choice)
+         {
+            case 1: cout << " Your current balance is : " ;
+            check_balance ();
+            break;
+            case 2: cout << " Enter deposit money : " ;
+            cin >> amount ;
+            deposit (amount);
+            break;
+            case 3: cout << " Enter Withdrawl Amount : ";
+            cin >> amount ;
+            withdrawn (amount);
+            SMS (amount);
+            break;
+            case 4: printTranscript();
+            break;
+            case 5: cout << " EXIT " << endl;
+            break; 
+            default: cout << " Invalid Choice " << endl;
+         }
+   }  while (choice != 5);
+   cout << " Thank You For Using Our ATM Service " << endl;
+   return 0;
+}
