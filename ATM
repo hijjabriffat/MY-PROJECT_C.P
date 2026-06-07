@@ -1,110 +1,271 @@
 #include <iostream>
+#include <fstream>
+#include <string>
+#include <cctype> //isdigit() function  jahan use hua us k liai (for checking CNIC digits)
+#include <iomanip>
+#include <sstream>//To read transaction data from file line by line
 using namespace std;
 
-double amount;
-double balance = 10000.00;
-string transactionType[100];
-double transactionAmount[100];
-double transactionBalance[100];
-int transactionCount = 0;
+int nextAcc = 1001; //auto-generate account numbers. // global vari
 
-void withdrawn (double amount)
+struct ATM {   //user is an object
+    string name;
+    string IDcardno;
+    int pin;
+    int accountNumber;
+    double balance;
+    //Variables:
+    ATM() {
+        balance = 0; //new account is created, balance will start from 0,
+    }
+
+    void printSlip(string type, double amount, double oldBalance) {
+        double newBalance = balance; // old bal = before transction; new bal - after transc
+
+        cout << "\n----------------------------------\n";
+        cout << "          BANK RECEIPT\n";
+        cout << "----------------------------------\n";
+        cout << "Account ID: " << accountNumber << "\n";
+        cout << "Name      : " << name << "\n\n";
+        cout << "Transaction: " << type << "\n";
+        cout << "Amount     : " << fixed << setprecision(2) << amount << "\n\n";
+        cout << "Previous Balance: " << oldBalance << "\n";
+        cout << "New Balance     : " << newBalance << "\n";
+        cout << "----------------------------------\n";
+        cout << "     THANK YOU FOR USING ATM\n";
+        cout << "----------------------------------\n\n";   // ios::ap file open mode
+
+
+        ofstream file("transaction_" + to_string(accountNumber) + ".txt", ios::app); //ios::app → store transc in file from end of previous dont overwrite
+        file << accountNumber << " " << type << " " << amount << " " << oldBalance << " " << newBalance << "\n";
+    } // writing in file 
+
+    void deposit() {
+        cout << "Enter amount to deposit: ";
+        double amount;
+        while (!(cin >> amount) || amount <= 0) {
+            cout << "Invalid amount! Enter a positive number: ";
+            cin.clear(); //resets the fail state so we can take input again.,if user enter wrong input
+            cin.ignore(10000, '\n'); //Clean the input buffer so the next cin or getline works smoothly
+        }
+        cin.ignore(10000, '\n');
+        double oldBalance = balance; //deposit krny sy phle wla balance
+        balance += amount;
+        printSlip("DEPOSIT", amount, oldBalance);
+    }
+
+    void withdraw() {
+        cout << "Enter amount to withdraw: ";
+        double amount;
+        while (!(cin >> amount) || amount <= 0) {
+            cout << "Invalid amount! Enter a positive number: ";
+            cin.clear();
+            cin.ignore(10000, '\n');
+        }
+        cin.ignore(10000, '\n');
+
+        if (amount > balance) {
+            cout << "\nInsufficient balance! Current balance: " << balance << "\n\n";
+            return;
+        }
+
+        double oldBalance = balance; //withdraw sy phle wlw
+        balance -= amount;
+        printSlip("WITHDRAW", amount, oldBalance);
+    }
+
+    void checkBalance() {
+        string filename = "transaction_" + to_string(accountNumber) + ".txt";//creating a filename for this user’s transaction history.
+        ifstream file(filename);// reading file
+
+        double oldBalance = 0;
+
+        if (file.is_open())               // file open hui?
+        {
+            string temp;
+            if (file >> temp)             // file se kuch read hota hai?
+            {
+           
+                oldBalance = balance;     // agr user new na ho
+            }
+        }
+
+
+        // slip print ho gi lkn ye wle chez file mai store nhi ho gi
+        double displayBalance = balance;
+        cout << "\n----------------------------------\n";
+        cout << "          BANK RECEIPT\n";
+        cout << "----------------------------------\n";
+        cout << "Account ID: " << accountNumber << "\n";
+        cout << "Name      : " << name << "\n\n";
+        cout << "Transaction: BALANCE CHECK\n";
+        cout << "Amount     : 0.00\n\n";
+        cout << "Previous Balance: " << oldBalance << "\n";
+        cout << "New Balance     : " << displayBalance << "\n";
+        cout << "----------------------------------\n";
+        cout << "     THANK YOU FOR USING ATM\n";
+        cout << "----------------------------------\n\n";
+    }
+ void showHistory() {
+        ifstream file("transaction_" + to_string(accountNumber) + ".txt");
+        if (!file) {
+            cout << "\nNo transaction history found.\n\n";
+            return;
+        }
+
+        string line;//variable line to store each line of text from the transaction file.
+        cout << "\n------ TRANSACTION HISTORY ------\n";
+      //  while =to read each line
+      while (getline(file, line)) // file line =reads one transaction at a time and stores it in line.
+        {
+            istringstream iss(line);//read & split pieces one by one from the string
+            int acc;
+            string type;
+            double amount, oldB, newB;
+            iss >> acc >> type >> amount >> oldB >> newB;
+
+            cout << "Transaction : " << type << "\n";
+            cout << "Amount      : " << fixed << setprecision(2) << amount << "\n";
+            cout << "Previous Bal: " << oldB << "\n";
+            cout << "New Balance : " << newB << "\n";
+            cout << "-------------------------------\n";
+        }
+        cout << "--------------------------------\n\n";
+    }
+};
+bool validCNIC(const string& id) // func // &id = to avoid copying string cnic and not taking more memory , will work on orignal string; const = cant modify
 {
-   if (amount > balance)
-      {
-         cout << " Insufficient Balance" << endl;
-      }
-      else {
-         balance -= amount;
-         cout << " Successfuly withdrawn" << endl;
-         transactionType[transactionCount] = "WITHDRAWAL";
-         transactionAmount[transactionCount] = amount;
-         transactionBalance[transactionCount] = balance;
-         transactionCount++;
-   }
+    if (id.length() != 13) return false;
+    for (char c : id) // checking character is digit by using loop
+        if (!isdigit(c)) return false; // check 0-9 
+    return true;
+}
+int safeIntInput() // Ensures only integers are taken from user crash not program by taking wrong input
+{
+    int x;
+    while (!(cin >> x)) {
+        cout << "Invalid input! Please enter a number: ";
+        cin.clear();
+        cin.ignore(10000, '\n');
+    }
+    cin.ignore(10000, '\n');
+    return x;
+}
+void saveUsers(ATM users[], int totalUsers) {
+    ofstream file("atmdata.txt");
+    for (int i = 0; i < totalUsers; i++) {
+        file << users[i].name << "\n"
+            << users[i].IDcardno << "\n"
+            << users[i].pin << "\n"
+            << users[i].balance << "\n"
+            << users[i].accountNumber << "\n";
+    } // save data in file even program closes
+}
+int loadUsers(ATM users[]) {
+    ifstream file("atmdata.txt");
+    if (!file) return 0;
+    int count = 0;
+    while (!file.eof()) {
+        getline(file, users[count].name);
+        getline(file, users[count].IDcardno);
+        file >> users[count].pin;
+        file >> users[count].balance;
+        file >> users[count].accountNumber;
+        file.ignore();
+        if (users[count].name != "") count++;
+    }
+    if (count > 0) nextAcc = users[count - 1].accountNumber + 1;
+    return count;
 }
 
-void deposit (double amount)
-{
-   if (amount > 0)
-   {
-      balance += amount;
-      cout << " Deposited money : " << amount << endl;
-      transactionType[transactionCount] = "DEPOSIT";
-      transactionAmount[transactionCount] = amount;
-      transactionBalance[transactionCount] = balance;
-      transactionCount++;
-   }
-   else 
-   {
-      cout << " Invalid deposit amount" << endl;
-   }
-}
+int main() {
+    ATM users[100];
+    int totalUsers = loadUsers(users);
 
-void check_balance ()
-{
-   cout << "current balance = "<< balance ;
-   transactionType[transactionCount] = "BALANCE CHECK";
-   transactionAmount[transactionCount] = 0;
-   transactionBalance[transactionCount] = balance;
-   transactionCount++;
-} 
+    cout << "Welcome to Our ATM System\n";
 
-void SMS (double amount)
-{
-   cout << "[SMS] You have withdrawn RS : " << amount << " Your Current Balance Is Now :" << balance << endl; 
-}
+    int choice;
+    do {
+        cout << "\n1. Create Account\n2. Login\n3. Exit\nChoice: ";
+        choice = safeIntInput();
 
-void printTranscript()
-{
-   cout << "\n BANK TRANSCRIPT \n" << endl;
-   for(int i = 0; i < transactionCount; i++)
-   {
-      cout << "Transaction " << i+1 << ": " << transactionType[i] 
-           << " | Amount: " << transactionAmount[i] 
-           << " | Balance: " << transactionBalance[i] << endl;
-   }
+        switch (choice) {
+        case 1: {
+            cout << "Enter your name: ";
+            getline(cin >> ws, users[totalUsers].name);
 
-}
+            cout << "Enter 13-digit CNIC: ";
+            getline(cin >> ws, users[totalUsers].IDcardno);
 
-int main(){
-   int pin =1234,enteredpin,choice;
-   cout << "Enter Your Pin : " ; 
-   cin >> enteredpin;
-   while ( enteredpin != pin)
-      {
-      cout << " You Entered Wrong Pin " << endl; 
-      cout << " Enter Again " << endl;
-      cin >> enteredpin ;
-      } 
-   do { cout << " Enter Your Choice : " << endl;
-      cout << " Press 1. check balance : " << endl;
-      cout << " Press 2. Deposit Money : " << endl;
-      cout << " Press 3. Withdraw Money : " << endl;
-      cout << " Press 4. View Transcript : " << endl;
-      cout << " Press 5. Exit " << endl;
-      cin >> choice;
-      switch (choice)
-         {
-            case 1: cout << " Your current balance is : " ;
-            check_balance ();
+            if (!validCNIC(users[totalUsers].IDcardno)) {
+                cout << "Invalid CNIC! Must be 13 digits & numeric.\n";
+                break;
+            }
+
+            cout << "Set your PIN: ";
+            users[totalUsers].pin = safeIntInput();
+
+            users[totalUsers].accountNumber = nextAcc++;
+            cout << "\nAccount created successfully!\n";
+            cout << "Your Account ID: " << users[totalUsers].accountNumber << "\n\n";
+
+            totalUsers++;
+            saveUsers(users, totalUsers);
             break;
-            case 2: cout << " Enter deposit money : " ;
-            cin >> amount ;
-            deposit (amount);
-            break;
-            case 3: cout << " Enter Withdrawl Amount : ";
-            cin >> amount ;
-            withdrawn (amount);
-            SMS (amount);
-            break;
-            case 4: printTranscript();
-            break;
-            case 5: cout << " EXIT " << endl;
-            break; 
-            default: cout << " Invalid Choice " << endl;
-         }
-   }  while (choice != 5);
-   cout << " Thank You For Using Our ATM Service " << endl;
-   return 0;
+        }
+
+        case 2: {
+            cout << "Enter Account ID: ";
+            int acc = safeIntInput();
+            int attempts = 0, index = -1;
+
+            while (attempts < 3 && index == -1) {
+                cout << "Enter PIN: ";
+                int p = safeIntInput();
+
+                for (int i = 0; i < totalUsers; i++)
+                    if (users[i].accountNumber == acc && users[i].pin == p) index = i;
+
+                if (index == -1) {
+                    attempts++;
+                    if (attempts < 3) cout << "Wrong PIN! Attempts left: " << 3 - attempts << "\n";
+                    else cout << "Maximum attempts reached! Login blocked.\n";
+                }
+            }
+
+             if (index == -1) {
+                cout << "Invalid Account ID or PIN\n";
+                break;
+            }
+
+            cout << "\nWelcome, " << users[index].name << "!\n";
+
+            int option;
+            do {
+                cout << "\n1. Check Balance\n2. Deposit\n3. Withdraw\n4. Transaction History\n5. Logout\nChoice: ";
+                option = safeIntInput();
+
+                switch (option) {
+                case 1: users[index].checkBalance(); break;
+         
+                case 2: users[index].deposit(); break;
+                case 3: users[index].withdraw(); break;
+                case 4: users[index].showHistory(); break;
+                case 5: cout << "Logging out...\n"; break;
+                default: cout << "Invalid option! Try again.\n"; break;
+                }
+
+            } while (option != 5);
+
+            saveUsers(users, totalUsers);// save updated info
+            break;// without it loop terminate without saving
+        }
+
+        case 3: cout << "Thank you for using our ATM. Goodbye!\n"; break;
+        default: cout << "Invalid choice! Please try again.\n"; break;
+        }
+
+    } while (choice != 3);
+
+    return 0;
 }
